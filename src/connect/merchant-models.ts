@@ -69,7 +69,7 @@ export interface ConnectBalanceAmounts {
 /**
  * Ledger row of a seller. For a seller you onboarded the list also holds refunds, captures and balance charges: their
  * `paymentId` has a prefix (for example `ZWROT-`, `CAPTURE-`, `CHARGE-`) and the value can be negative, so summing the
- * values gives net movements, not sales.
+ * values gives net movements, not sales. A refund of a Connect payment adds no row, it only raises `refundedAmountMinor`.
  */
 export interface MerchantTransaction {
   /** UUID of a payment, or a prefixed ID of another row. */

@@ -459,7 +459,7 @@ if (preview.canRequest) {
   refund.isSucceeded // isFailed, isPending - wtedy powtórz z tym samym kluczem
 }
 
-const payout = await connect.payouts.create('seller-42', 'payout-2026-12-01') // całe dostępne saldo
+const payout = await connect.payouts.create('seller-42', 'payout-seller-42-2026-12-01') // całe dostępne saldo
 payout.isFailed
 
 const { balance } = await connect.merchants.get('seller-42')

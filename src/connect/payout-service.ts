@@ -18,7 +18,7 @@ export class ConnectPayoutService {
 
   /**
    * Orders a payout of the whole available balance to the seller's account on file. The key has 1-100 characters:
-   * letters, digits, `_`, `.`, `:`, `-`.
+   * letters, digits, `_`, `.`, `:`, `-`; it is unique across all your sellers.
    *
    * A failed payout is returned, not thrown - check `isFailed`. After a network error (`TransportError`) or a 5xx repeat
    * the call with the same key: when the seller's channel has Connect terms, the same payout is returned with its
