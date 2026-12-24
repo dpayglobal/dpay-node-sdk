@@ -6,7 +6,7 @@ wersjonowanie zgodne z [SemVer](https://semver.org/lang/pl/).
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-19
+## [0.3.0] - 2026-12-24
 
 Wersja dogania dokumentację API dpay (OpenAPI 1.6.0) i działa z obecnym API - nie wymaga nowego wydania API.
 Parytet z SDK PHP `0.3.0`: wspólne wektory `tests/fixtures/api_vectors.json` (9 sum `ordered_body`, 3 podpisy
