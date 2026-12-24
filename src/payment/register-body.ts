@@ -3,8 +3,10 @@ import { serializeBlikAliasRegistration } from '../blik/params.js'
 import { type CardRecurringOperation, assertCardRecurringOperation } from '../card/enums.js'
 import type { CardRecurringRegistrationParams } from '../card/recurring-params.js'
 import { serializeCardRecurringRegistration } from '../card/recurring-params.js'
+import { type ConnectFeeParams, serializeConnectFee } from '../connect/fee.js'
 import { Currency, assertCurrency } from '../currency.js'
 import { DPayValueError } from '../errors.js'
+import { assertPln } from '../internal/connect-input.js'
 import { phpMbStrlen, phpStrlen, phpTrim } from '../internal/php.js'
 import { hasControlCharacters, isValidEmail, isValidIp, isValidUrl } from '../internal/validation.js'
 import type { Money } from '../money.js'
@@ -122,6 +124,52 @@ export interface RegisterPaymentParams {
    * `references.merchant` in webhooks. Not part of the checksum.
    */
   reference?: string
+  /**
+   * Partner fee of this payment. Only for payments registered with `ConnectClient` - `DPayClient` rejects a request
+   * that carries it.
+   */
+  connectFee?: ConnectFeeParams
+}
+
+/**
+ * Builds the request body of a merchant registration (`DPayClient`), without the checksum. Throws `DPayValueError`
+ * like {@link buildBody}, and for a request with a Connect fee.
+ */
+export function buildRegisterBody(service: string, params: RegisterPaymentParams): Record<string, unknown> {
+  if (params.connectFee !== undefined) {
+    throw new DPayValueError('A Connect fee (connectFee) can be used only with ConnectClient')
+  }
+  return { service, ...buildBody(params) }
+}
+
+/**
+ * Builds the request body of an on-behalf registration (`ConnectClient`): no service and no checksum. Rejects what
+ * dpay Connect does not support; the choice of payment methods is checked by the API.
+ */
+export function buildConnectRegisterBody(params: RegisterPaymentParams): Record<string, unknown> {
+  assertConnectScope(params)
+  const body = buildBody(params)
+  if (params.connectFee !== undefined) body.connect = serializeConnectFee(params.connectFee)
+  return body
+}
+
+function assertConnectScope(params: RegisterPaymentParams): void {
+  assertPln(params.amount, 'Payment amount')
+  if (params.transactionType !== TransactionType.TRANSFERS) {
+    throw new DPayValueError('dpay Connect supports only transactionType "transfers"')
+  }
+  const unsupported: Array<[string, unknown]> = [
+    ['payout', params.payout],
+    ['authorize_only', params.authorizeOnly === true ? true : undefined],
+    ['recurring_registration', params.recurringRegistration],
+    ['recurring_alias', params.recurringAlias],
+    ['register_card_recurring', params.registerCardRecurring],
+    ['card_recurring_alias', params.cardRecurringAlias],
+    ['card_recurring_operation', params.cardRecurringOperation],
+  ]
+  for (const [field, value] of unsupported) {
+    if (value !== undefined) throw new DPayValueError(`${field} is not supported by dpay Connect`)
+  }
 }
 
 /**
@@ -136,7 +184,7 @@ export interface RegisterPaymentParams {
  *
  * Throws `DPayValueError` if any field fails validation or an exclusion/companion rule is violated.
  */
-export function buildRegisterBody(service: string, params: RegisterPaymentParams): Record<string, unknown> {
+function buildBody(params: RegisterPaymentParams): Record<string, unknown> {
   assertTransactionType(params.transactionType)
   assertFieldRules(params)
   assertExclusions(params)
@@ -145,7 +193,6 @@ export function buildRegisterBody(service: string, params: RegisterPaymentParams
   assertEfakturaCombination(params)
 
   const body: Record<string, unknown> = {
-    service,
     value: params.amount.toDecimal(),
     transactionType: params.transactionType,
     url_success: assertUrl(params.urls.success, 'success'),

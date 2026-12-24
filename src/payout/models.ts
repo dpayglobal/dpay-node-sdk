@@ -233,7 +233,8 @@ function parseSettlementPosition(data: Record<string, unknown>, currency: string
   })
 }
 
-function parsePageMeta(data: Record<string, unknown>): PageMeta {
+/** Builds a frozen `PageMeta` from the `meta` object of a paginated response. */
+export function parsePageMeta(data: Record<string, unknown>): PageMeta {
   const page = numericInt(data, 'page', 1)
   const totalPages = numericInt(data, 'total_pages', 0)
   return Object.freeze({

@@ -4,6 +4,7 @@ import { type WebhookEvent, parseWebhookEvent } from '../../src/webhook/event.js
 import {
   DeclineCode,
   FailureCategory,
+  PartnerPayoutObjectStatus,
   PaymentObjectStatus,
   PayoutObjectStatus,
   RecurringCanceledBy,
@@ -233,12 +234,44 @@ describe('typed webhook objects', () => {
     expect(payout?.failure?.providerCode).toBe('RETURNED')
   })
 
+  it('reads the objects sent to a dpay Connect partner', () => {
+    const payout = event('partner_payout.paid', {
+      object: 'partner_payout',
+      id: 15,
+      status: 'paid',
+      amount: 12050,
+      currency: 'PLN',
+      paid_at: '2026-12-01T10:00:00Z',
+    })
+    expect(payout.payout).toBeNull()
+    expect(payout.partnerPayout).toMatchObject({
+      id: '15',
+      status: PartnerPayoutObjectStatus.PAID,
+      amount: Money.pln(12050),
+      paidAt: '2026-12-01T10:00:00Z',
+    })
+    expect(Object.isFrozen(payout.partnerPayout)).toBe(true)
+
+    expect(event('merchant.updated', { object: 'merchant' }).merchant).toMatchObject({
+      id: '',
+      status: null,
+      channel: null,
+    })
+    expect(event('invitation.signed', { object: 'invitation', id: null }).invitation?.id).toBeNull()
+    expect(event('authorization.revoked', { object: 'authorization' }).authorization).toEqual({
+      status: null,
+      revokedAt: null,
+      raw: { object: 'authorization' },
+    })
+  })
+
   it('has no typed object for the test event', () => {
     const test = event('webhook.test', { object: 'webhook_endpoint', id: 'we_1' })
     expect(test.payment).toBeNull()
     expect(test.refund).toBeNull()
     expect(test.recurringPayment).toBeNull()
     expect(test.payout).toBeNull()
+    expect(test.merchant).toBeNull()
     expect(test.objectType).toBe('webhook_endpoint')
   })
 

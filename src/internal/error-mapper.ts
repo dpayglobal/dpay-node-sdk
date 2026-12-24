@@ -20,14 +20,19 @@ export function mapError(response: ApiResponse): ApiError {
       ? (decoded as Record<string, unknown>)
       : {}
 
+  // One API error family nests the code and the message: {"error": {"code", "message"}}
+  const nested = isRecord(data.error) ? data.error : {}
+
   let message = 'Unexpected API error'
   if (typeof data.message === 'string') message = data.message
   else if (typeof data.msg === 'string') message = data.msg
+  else if (typeof nested.message === 'string') message = nested.message
 
   // Cards API, Events API and webhook errors carry `code`; older endpoints `errorcode`
   let errorCode: string | null = null
   if (typeof data.code === 'string') errorCode = data.code
   else if (typeof data.errorcode === 'string') errorCode = data.errorcode
+  else if (typeof nested.code === 'string') errorCode = nested.code
   const reason = typeof data.reason === 'string' ? data.reason : null
   const fieldErrors = normalizeFieldErrors(data.errors)
   // Payments API: the transaction created before the error and the card decline (declined saved-card charge)
