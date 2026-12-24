@@ -154,6 +154,10 @@ function bytes(data: Uint8Array): Buffer {
 /**
  * Verifies dpay webhooks (Standard Webhooks): `constructEvent()` checks the signature and returns the event,
  * `verify()` only checks. Both read the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers.
+ *
+ * The secret belongs to the address that received the event: every endpoint has its own, and the address given in a
+ * payment registration has a separate one (a dpay Connect partner generates it in the partner portal). When one URL
+ * handles both, pass both secrets.
  */
 export const WebhookVerifier = Object.freeze({
   /** Default `toleranceSeconds`: 5 minutes. */

@@ -93,6 +93,18 @@ describe('public surface', () => {
       'CardPaymentError',
       'PaymentRejectedError',
       'ApiServerError',
+      'ConnectClient',
+      'AccountVariant',
+      'ActivationBankPurpose',
+      'ConnectPayoutStatus',
+      'ConnectRefundStatus',
+      'InvitationRole',
+      'InvitationStatus',
+      'MerchantTransactionStatus',
+      'NextActionType',
+      'OnboardingDocumentType',
+      'OnboardingStatus',
+      'PartnerPayoutObjectStatus',
     ]
     for (const name of expected) {
       expect(api, `missing export: ${name}`).toHaveProperty(name)
@@ -108,6 +120,11 @@ describe('public surface', () => {
       'buildRegisterBody',
       'serializeWebhookTarget',
       'assertEventsAllowed',
+      'ApiKey',
+      'HttpTransport',
+      'connectConfig',
+      'serializeConnectFee',
+      'buildConnectRegisterBody',
     ]) {
       expect(api, `internal leaked: ${name}`).not.toHaveProperty(name)
     }

@@ -5,8 +5,8 @@ import { WebhookEventType, assertEventsAllowed } from './event-type.js'
 
 /**
  * Per-request webhook address: the `webhook` object of a payment registration, a refund or a card capture.
- * Events of that payment go to this URL, signed with the service's webhook secret, on top of the endpoints
- * set in the panel.
+ * Events of that payment go to this URL, signed with the service's webhook secret (dpay Connect: with the partner's
+ * secret for request addresses), on top of the endpoints set in the panel.
  */
 export class WebhookTarget {
   /** https:// URL, at most 500 characters. */

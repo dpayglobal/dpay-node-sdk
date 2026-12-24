@@ -12,6 +12,15 @@ const EVENT_TYPES = {
   RECURRING_PAYMENT_DECLINED: 'recurring_payment.declined',
   PAYOUT_PAID: 'payout.paid',
   PAYOUT_FAILED: 'payout.failed',
+  MERCHANT_UPDATED: 'merchant.updated',
+  REVERIFICATION_SUBMITTED: 'reverification.submitted',
+  INVITATION_IDENTITY_VERIFIED: 'invitation.identity_verified',
+  INVITATION_COMPLETED: 'invitation.completed',
+  INVITATION_SIGNED: 'invitation.signed',
+  AUTHORIZATION_REVOKED: 'authorization.revoked',
+  CONNECT_SELLER_AGREEMENT_ACCEPTED: 'connect.seller_agreement.accepted',
+  PARTNER_PAYOUT_PAID: 'partner_payout.paid',
+  PARTNER_PAYOUT_DECLINED: 'partner_payout.declined',
   WEBHOOK_TEST: 'webhook.test',
 } as const
 
@@ -20,7 +29,8 @@ export type WebhookEventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES]
 
 /**
  * Webhook event types, plus the lists of types each place accepts: `MERCHANT` (endpoints and the Events API),
- * `PAYMENT_REGISTRATION`, `REFUND` and `CAPTURE` (the `webhook` object of those requests).
+ * `PAYMENT_REGISTRATION`, `REFUND` and `CAPTURE` (the `webhook` object of those requests), `PARTNER` (endpoints of a
+ * dpay Connect partner).
  */
 export const WebhookEventType = Object.freeze({
   ...EVENT_TYPES,
@@ -37,6 +47,21 @@ export const WebhookEventType = Object.freeze({
     EVENT_TYPES.RECURRING_PAYMENT_DECLINED,
     EVENT_TYPES.PAYOUT_PAID,
     EVENT_TYPES.PAYOUT_FAILED,
+  ] as const),
+  /**
+   * Events sent only to the endpoints of a dpay Connect partner (which can also subscribe to every `MERCHANT`
+   * event). They are not available in the Events API or in the `webhook` object of a request.
+   */
+  PARTNER: Object.freeze([
+    EVENT_TYPES.MERCHANT_UPDATED,
+    EVENT_TYPES.REVERIFICATION_SUBMITTED,
+    EVENT_TYPES.INVITATION_IDENTITY_VERIFIED,
+    EVENT_TYPES.INVITATION_COMPLETED,
+    EVENT_TYPES.INVITATION_SIGNED,
+    EVENT_TYPES.AUTHORIZATION_REVOKED,
+    EVENT_TYPES.CONNECT_SELLER_AGREEMENT_ACCEPTED,
+    EVENT_TYPES.PARTNER_PAYOUT_PAID,
+    EVENT_TYPES.PARTNER_PAYOUT_DECLINED,
   ] as const),
   /** Events allowed in the `webhook` object of a payment registration. */
   PAYMENT_REGISTRATION: Object.freeze([
