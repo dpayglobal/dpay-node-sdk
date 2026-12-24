@@ -1,7 +1,12 @@
 /** A single outbound HTTP request built by the SDK. */
 export interface ApiRequest {
-  readonly method: 'GET' | 'POST'
+  /** `PATCH` and `DELETE` are used only by `ConnectClient`. */
+  readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   readonly url: string
+  /**
+   * Of `ConnectClient` they carry the partner API key in `Authorization`. Copying or iterating them gives the
+   * key; `console.log()` and `JSON.stringify()` of the request do not.
+   */
   readonly headers: Readonly<Record<string, string>>
   readonly body: string | null
   readonly signal?: AbortSignal

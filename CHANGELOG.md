@@ -6,7 +6,7 @@ wersjonowanie zgodne z [SemVer](https://semver.org/lang/pl/).
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-19
+## [0.3.0] - 2026-12-24
 
 Wersja dogania dokumentację API dpay (OpenAPI 1.6.0) i działa z obecnym API - nie wymaga nowego wydania API.
 Parytet z SDK PHP `0.3.0`: wspólne wektory `tests/fixtures/api_vectors.json` (9 sum `ordered_body`, 3 podpisy
@@ -33,6 +33,25 @@ IPN, 8 łańcuchów i 4 body `server_trim`), golden 29/29 żądań bajtowo ident
 
 ### Added
 
+- **dpay Connect** - `ConnectClient` dla platform działających w imieniu sprzedawców (klucz API partnera zamiast nazwy
+  serwisu i Secret Hash):
+  - `consents`, `onboarding` (szkic, segmenty danych, dokumenty, beneficjenci, `finalize()`), `invitations`
+    i `activation`;
+  - `merchants`: lista, saldo, transakcje, rozliczenia i `accountFrame()`; listy mają `list()` ze stronami
+    (`CursorPage`) i iterator asynchroniczny `iterate()`;
+  - `payments.register()` w imieniu sprzedawcy - te same `RegisterPaymentParams`, opcjonalna opłata partnera
+    `connectFee`; `DPayClient` odrzuca żądanie z tą opłatą;
+  - `refunds.create()` i `preview()` oraz `payouts.create()`; nieudany zwrot i nieudana wypłata (HTTP 409)
+    to wynik, nie wyjątek;
+  - klucz idempotencji jest wymaganym argumentem, a `RegisteredPayment.isIdempotentReplay`
+    i `PaymentRejectedError.isIdempotentReplay` rozpoznają odpowiedź powtórzoną (`Idempotent-Replay`);
+  - klucz API nie pojawia się w `util.inspect()`, `JSON.stringify()`, `onRequest` ani w błędach i ich `cause`.
+- Webhooki partnera: 9 typów zdarzeń w `WebhookEventType.PARTNER` oraz `WebhookEvent.merchant`, `reverification`,
+  `authorization`, `connectSellerAgreement`, `invitation` i `partnerPayout`. API zdarzeń i `WebhookTarget` przyjmują
+  nadal tylko typy sprzedawcy.
+- `ApiError.errorCode` i komunikat także z błędu zagnieżdżonego `{"error": {"code", "message"}}`.
+- `tests/fixtures/connect_vectors.json`: wspólne przypadki dpay Connect dla wszystkich SDK dpay (żądania,
+  odpowiedzi, błędy i webhooki; format w kluczu `_format`).
 - IPN `alias_update` (BLIK OneClick i płatności cykliczne): weryfikacja podpisu `sha256(id . hash . type . version)`,
   `IpnType.ALIAS_UPDATE`, `IpnEvent.isAliasUpdate` i `aliasUpdate` (`AliasUpdate`; stałe `AliasChangeType`,
   `IpnAliasType`, statusy z `RecurringAliasStatus`).

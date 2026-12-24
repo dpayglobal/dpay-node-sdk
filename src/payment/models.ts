@@ -28,6 +28,11 @@ export interface RegisteredPayment {
   readonly multibanco: MultibancoReference | null
   /** The already paid transaction of a "Transaction paid" answer (`additionalInfo.transaction`). */
   readonly paidTransaction: RegisteredTransaction | null
+  /**
+   * True when no new payment was registered: the API repeated its answer to an earlier request with the same
+   * idempotency key (`ConnectClient` only).
+   */
+  readonly isIdempotentReplay: boolean
   readonly raw: Record<string, unknown>
 }
 
@@ -138,11 +143,13 @@ export interface Transaction {
  * `http(s)://` URL, and `isPaid` / `isInternalProcessing` are literal string comparisons
  * against the two known status sentences, not a general status parse.
  *
- * `currency` is the currency of the registered amount, used for `paidTransaction.value`.
+ * `currency` is the currency of the registered amount, used for `paidTransaction.value`; `isIdempotentReplay`
+ * tells that the API repeated the answer of an earlier request with the same idempotency key.
  */
 export function parseRegisteredPayment(
   data: Record<string, unknown>,
   currency: string = Currency.PLN,
+  isIdempotentReplay = false,
 ): RegisteredPayment {
   const message = scalarString(data, 'msg')
   const additional = record(data.additionalInfo)
@@ -165,6 +172,7 @@ export function parseRegisteredPayment(
       paidTransaction === null
         ? null
         : parseRegisteredTransaction(paidTransaction, isValidCurrency(currency) ? currency : Currency.PLN),
+    isIdempotentReplay,
     raw: data,
   })
 }

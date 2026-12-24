@@ -224,4 +224,15 @@ describe('mapError', () => {
     ) as RateLimitError
     expect(error.limit).toBeNull()
   })
+
+  it('reads the code and the message nested in `error`', () => {
+    const error = mapError(json(404, { error: { code: 'not_found', message: 'Not found.' } }))
+    expect(error).toBeInstanceOf(NotFoundError)
+    expect(error.errorCode).toBe('not_found')
+    expect(error.message).toBe('Not found.')
+
+    const top = mapError(json(422, { code: 'TOP', message: 'top', error: { code: 'in', message: 'in' } }))
+    expect([top.errorCode, top.message]).toEqual(['TOP', 'top'])
+    expect(mapError(json(400, { error: true })).message).toBe('Unexpected API error')
+  })
 })

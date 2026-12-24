@@ -1,3 +1,4 @@
+import type { InvitationRole, InvitationStatus, OnboardingStatus } from '../connect/enums.js'
 import { Currency, isValidCurrency } from '../currency.js'
 import { isPhpInt } from '../internal/php.js'
 import { Money } from '../money.js'
@@ -145,7 +146,10 @@ export interface PaymentObject {
 
 /** The `refund` object of refund.* events. */
 export interface RefundObject {
-  /** Refund ID (`ZWROT-...`); null for a refund rejected before it was created. */
+  /**
+   * Refund ID (`ZWROT-...`, for a dpay Connect refund the UUID from `ConnectRefund.id`); null for a refund rejected
+   * before it was created.
+   */
   readonly id: string | null
   /** ID of the refunded payment. */
   readonly payment: string | null
@@ -205,6 +209,80 @@ export interface PayoutObject {
   readonly paidAt: string | null
   /** In payout.failed: `payout_failed`, `providerCode` tells what happened to the funds. */
   readonly failure: Failure | null
+  readonly raw: Record<string, unknown>
+}
+
+/** The `merchant` object of merchant.updated events (dpay Connect partner). */
+export interface MerchantObject {
+  /** Your reference of the seller, equal to `WebhookEvent.merchantRef`; empty when missing. */
+  readonly id: string
+  /** Onboarding status (`OnboardingStatus`). */
+  readonly status: OnboardingStatus | (string & {}) | null
+  /** Channel key. */
+  readonly channel: string | null
+  readonly raw: Record<string, unknown>
+}
+
+/** The `reverification` object of reverification.submitted events (dpay Connect partner). */
+export interface ReverificationObject {
+  readonly id: string
+  /** `submitted`. */
+  readonly status: string | null
+  readonly raw: Record<string, unknown>
+}
+
+/**
+ * The `authorization` object of authorization.revoked events (dpay Connect partner): the seller withdrew all
+ * consents. It has no ID.
+ */
+export interface AuthorizationObject {
+  /** `revoked`. */
+  readonly status: string | null
+  readonly revokedAt: string | null
+  readonly raw: Record<string, unknown>
+}
+
+/** The `connect_seller_agreement` object of connect.seller_agreement.accepted events (dpay Connect partner). */
+export interface ConnectSellerAgreementObject {
+  readonly id: string
+  /** `accepted`. */
+  readonly status: string | null
+  /** Channel key; may be an empty string. */
+  readonly channel: string | null
+  readonly acceptedAt: string | null
+  readonly raw: Record<string, unknown>
+}
+
+/**
+ * The `invitation` object of invitation.* events (dpay Connect partner). Decide by the event type:
+ * invitation.signed usually carries `completed`.
+ */
+export interface InvitationObject {
+  /** Your `external_ref` of the invitation (not its numeric ID); null when it was created without one. */
+  readonly id: string | null
+  /** `representative` or `beneficial_owner` (`InvitationRole`). */
+  readonly role: InvitationRole | (string & {}) | null
+  /** `InvitationStatus`. */
+  readonly status: InvitationStatus | (string & {}) | null
+  readonly raw: Record<string, unknown>
+}
+
+/** Status of the `partner_payout` webhook object. */
+export const PartnerPayoutObjectStatus = { PAID: 'paid', DECLINED: 'declined' } as const
+
+export type PartnerPayoutObjectStatus =
+  (typeof PartnerPayoutObjectStatus)[keyof typeof PartnerPayoutObjectStatus]
+
+/**
+ * The `partner_payout` object of partner_payout.* events: a payout of the partner itself, without
+ * `WebhookEvent.merchantRef`.
+ */
+export interface PartnerPayoutObject {
+  readonly id: string
+  readonly status: PartnerPayoutObjectStatus | (string & {}) | null
+  readonly currency: string
+  readonly amount: Money
+  readonly paidAt: string | null
   readonly raw: Record<string, unknown>
 }
 
@@ -293,6 +371,70 @@ export function parsePayoutObject(data: Record<string, unknown>): PayoutObject {
   })
 }
 
+/** Builds a frozen `MerchantObject` from `data.object` of a merchant.updated event. */
+export function parseMerchantObject(data: Record<string, unknown>): MerchantObject {
+  return Object.freeze({
+    id: stringOrInt(data, 'id') ?? '',
+    status: stringOrInt(data, 'status'),
+    channel: stringOrInt(data, 'channel'),
+    raw: data,
+  })
+}
+
+/** Builds a frozen `ReverificationObject` from `data.object` of a reverification.submitted event. */
+export function parseReverificationObject(data: Record<string, unknown>): ReverificationObject {
+  return Object.freeze({
+    id: stringOrInt(data, 'id') ?? '',
+    status: stringOrInt(data, 'status'),
+    raw: data,
+  })
+}
+
+/** Builds a frozen `AuthorizationObject` from `data.object` of an authorization.revoked event. */
+export function parseAuthorizationObject(data: Record<string, unknown>): AuthorizationObject {
+  return Object.freeze({
+    status: stringOrInt(data, 'status'),
+    revokedAt: stringOrInt(data, 'revoked_at'),
+    raw: data,
+  })
+}
+
+/** Builds a frozen `ConnectSellerAgreementObject` from `data.object` of a connect.seller_agreement.accepted event. */
+export function parseConnectSellerAgreementObject(
+  data: Record<string, unknown>,
+): ConnectSellerAgreementObject {
+  return Object.freeze({
+    id: stringOrInt(data, 'id') ?? '',
+    status: stringOrInt(data, 'status'),
+    channel: stringOrInt(data, 'channel'),
+    acceptedAt: stringOrInt(data, 'accepted_at'),
+    raw: data,
+  })
+}
+
+/** Builds a frozen `InvitationObject` from `data.object` of an invitation.* event. */
+export function parseInvitationObject(data: Record<string, unknown>): InvitationObject {
+  return Object.freeze({
+    id: stringOrInt(data, 'id'),
+    role: stringOrInt(data, 'role'),
+    status: stringOrInt(data, 'status'),
+    raw: data,
+  })
+}
+
+/** Builds a frozen `PartnerPayoutObject` from `data.object` of a partner_payout.* event. */
+export function parsePartnerPayoutObject(data: Record<string, unknown>): PartnerPayoutObject {
+  const currency = objectCurrency(data)
+  return Object.freeze({
+    id: stringOrInt(data, 'id') ?? '',
+    status: stringOrInt(data, 'status'),
+    currency,
+    amount: minorMoney(data, 'amount', currency),
+    paidAt: stringOrInt(data, 'paid_at'),
+    raw: data,
+  })
+}
+
 function failureOrNull(data: Record<string, unknown>): Failure | null {
   const failure = record(data.failure)
   if (failure === null) return null
@@ -310,7 +452,7 @@ function failureOrNull(data: Record<string, unknown>): Failure | null {
 }
 
 /** `currency` of the object, PLN when missing or invalid. */
-function objectCurrency(data: Record<string, unknown>): string {
+export function objectCurrency(data: Record<string, unknown>): string {
   const currency = data.currency
   return typeof currency === 'string' && isValidCurrency(currency) ? currency : Currency.PLN
 }

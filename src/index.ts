@@ -3,7 +3,13 @@ export { SDK_VERSION } from './version.js'
 export { Money } from './money.js'
 export { Currency, assertCurrency, isValidCurrency } from './currency.js'
 
-export type { DPayClientOptions, RequestOptions, RequestHookContext, ResponseHookContext } from './config.js'
+export type {
+  CommonClientOptions,
+  DPayClientOptions,
+  RequestHookContext,
+  RequestOptions,
+  ResponseHookContext,
+} from './config.js'
 export { DEFAULT_TIMEOUT } from './config.js'
 
 export { ApiResponse } from './http/types.js'
@@ -96,6 +102,7 @@ export type { EventPage, WebhookEvent } from './webhook/event.js'
 export {
   DeclineCode,
   FailureCategory,
+  PartnerPayoutObjectStatus,
   PaymentObjectStatus,
   PayoutObjectStatus,
   RecurringCanceledBy,
@@ -104,11 +111,17 @@ export {
   RefundObjectStatus,
 } from './webhook/objects.js'
 export type {
+  AuthorizationObject,
+  ConnectSellerAgreementObject,
   Failure,
+  InvitationObject,
+  MerchantObject,
+  PartnerPayoutObject,
   PaymentObject,
   PayoutObject,
   RecurringPaymentObject,
   RefundObject,
+  ReverificationObject,
 } from './webhook/objects.js'
 export type { EventFilters, ListEventsParams } from './webhook/ops.js'
 
@@ -129,3 +142,80 @@ export { AliasChangeType, IPN_ACK, IpnAliasType, IpnType } from './ipn/event.js'
 export type { AliasUpdate, IpnEvent } from './ipn/event.js'
 export { constructIpnEvent } from './ipn/verifier.js'
 export { readRawBody } from './ipn/request.js'
+
+export { ConnectClient } from './connect/client.js'
+export type { ConnectClientOptions } from './connect/config.js'
+export {
+  AccountVariant,
+  ActivationBankPurpose,
+  ConnectPayoutStatus,
+  ConnectRefundStatus,
+  InvitationRole,
+  InvitationStatus,
+  MerchantTransactionStatus,
+  NextActionType,
+  OnboardingDocumentType,
+  OnboardingStatus,
+} from './connect/enums.js'
+export type { ConnectFeeAllocation, ConnectFeeParams } from './connect/fee.js'
+export type { CursorPage } from './connect/cursor-page.js'
+export type { CursorParams } from './connect/partner-api.js'
+export type { ListConsentsParams } from './connect/consent-service.js'
+export type {
+  AddressData,
+  BankAccountData,
+  BeneficiaryData,
+  CompanyData,
+  DocumentUploadParams,
+  GeneralDocumentParams,
+  IdentityData,
+  NewOnboardingData,
+  PersonData,
+  RegulatedDocumentParams,
+} from './connect/onboarding-params.js'
+export type {
+  ActivationBank,
+  ActivationPayment,
+  ActivationStatus,
+  AddedBeneficiary,
+  Consent,
+  ConsentList,
+  Invitation,
+  NextAction,
+  Onboarding,
+  OnboardingDetails,
+  OnboardingFinalization,
+  OnboardingRepresentation,
+  OwnerVerification,
+  UploadedDocument,
+} from './connect/onboarding-models.js'
+export type { InvitationData } from './connect/invitation-service.js'
+export type {
+  ActivationBanksParams,
+  ActivationData,
+  ActivationStatusParams,
+  OwnerVerificationData,
+} from './connect/activation-service.js'
+export type {
+  AccountFrame,
+  ConnectBalance,
+  ConnectBalanceAmounts,
+  Merchant,
+  MerchantBalance,
+  MerchantDetails,
+  MerchantTransaction,
+  Settlement,
+  SettlementDetails,
+  SettlementSummary,
+  SettlementTransaction,
+} from './connect/merchant-models.js'
+export type { SettlementParams } from './connect/merchant-service.js'
+export type { ConnectItemRefund, ConnectRefundParams } from './connect/refund-service.js'
+export type {
+  ConnectRefund,
+  ConnectRefundMissing,
+  ConnectRefundPlan,
+  ConnectRefundPlanItem,
+  ConnectRefundPreview,
+} from './connect/refund-models.js'
+export type { ConnectPayout, ConnectPayoutResult } from './connect/payout-models.js'

@@ -367,6 +367,118 @@ await dpay.cards.applePay(transactionId, { deviceInfo, token, email: 'jan@exampl
 
 Klucz publiczny jest rotowany - pobieraj go przed każdą próbą płatności.
 
+## dpay Connect
+
+`ConnectClient` jest dla platform (partnerów), które zakładają konta sprzedawcom i działają w ich imieniu. Ma własny
+klucz API - bez nazwy serwisu, Secret Hash i sum kontrolnych - i nie zmienia nic w `DPayClient`.
+
+```js
+import { ConnectClient } from '@dpayglobal/dpay-node-sdk'
+
+const connect = new ConnectClient({ apiKey: 'dp_test_...' })
+```
+
+Sprzedawcę wskazuje Twoja referencja (`ref`): litery, cyfry, `.`, `_` i `-`, najwyżej 128 znaków. O trybie (sandbox
+czy produkcja) decyduje konto partnera, nie prefiks klucza.
+
+### Onboarding sprzedawcy
+
+```js
+const consents = await connect.consents.list() // pokaż zgody sprzedawcy: items[].title, contentMarkdown
+
+await connect.onboarding.create({
+  partner_external_ref: 'seller-42',
+  first_name: 'Jan',
+  last_name: 'Przykładowy',
+  email: 'jan@sprzedawca.example',
+  phone: '500600700',
+  consents: [1, 2], // id zaakceptowanych zgód
+})
+await connect.onboarding.updateCompany('seller-42', { has_nip: true, nip: '...' /* ... */ })
+
+const { nextAction, missing } = await connect.onboarding.finalize('seller-42')
+if (nextAction !== null && nextAction.url !== null) {
+  // przekieruj sprzedawcę pod nextAction.url - dalszy krok na stronie dpay
+}
+```
+
+Dane segmentów to obiekty z nazwami pól API; sprawdza je API (`InvalidRequestError.fieldErrors`), a każda
+aktualizacja zastępuje cały segment. Pozostałe metody: `updateBankAccount()`, `updateIdentity()`,
+`updateRepresentation()`, `uploadDocument()` (plik jako `Buffer` lub `Uint8Array`), `addBeneficiary()`,
+`removeBeneficiary()`, a także `connect.invitations` (zaproszenia reprezentantów i beneficjentów)
+i `connect.activation` (opłata aktywacyjna i sprawdzenie właściciela rachunku).
+
+### Płatność w imieniu sprzedawcy
+
+```js
+import { Money, PaymentRejectedError, TransactionType } from '@dpayglobal/dpay-node-sdk'
+
+try {
+  const payment = await connect.payments.register(
+    'seller-42',
+    {
+      amount: Money.pln(10000),
+      transactionType: TransactionType.TRANSFERS,
+      urls,
+      description: 'Zamówienie #1234',
+      connectFee: { amount: Money.pln(500) }, // opcjonalnie: Twoja opłata za tę płatność
+    },
+    'order-1234-1',
+  )
+  payment.redirectUrl
+  payment.isIdempotentReplay // true - płatność z wcześniejszego żądania z tym kluczem
+} catch (error) {
+  if (!(error instanceof PaymentRejectedError)) throw error
+  // odmowa jest zapisana pod tym kluczem - kolejna próba potrzebuje nowego, np. 'order-1234-2'
+}
+```
+
+Connect obsługuje PLN i `transactionType` `transfers`. Zlecenie wypłaty, preautoryzację i płatności cykliczne SDK
+odrzuca przed wysłaniem.
+
+### Klucze idempotencji
+
+Klucz jest wymagany w `payments.register()`, `refunds.create()` i `payouts.create()`, a SDK nigdy nie tworzy go
+sam i nie ponawia żądań. Zapisz go przed wysłaniem:
+
+- błąd sieci (`TransportError`) lub 5xx (`ApiServerError`) - powtórz z tym samym kluczem i tymi samymi danymi;
+- `PAYMENT_IN_PROGRESS` lub `PAYMENT_PENDING_RECONCILIATION` (`errorCode`, HTTP 409) - wynik nie jest jeszcze
+  znany, nie używaj nowego klucza;
+- odmowa płatności, nieudany zwrot lub nieudana wypłata - nowa próba potrzebuje nowego klucza.
+
+Wypłata bez obiektu wypłaty w odpowiedzi (`payout` równe `null`) nie jest chroniona kluczem: powtórka po
+zakończeniu pierwszej zleca kolejną wypłatę dostępnego salda.
+
+### Zwroty, wypłaty i dane sprzedawcy
+
+```js
+const refundParams = { transactionId, amount: Money.pln(2500), reason: 'Zwrot towaru' }
+const preview = await connect.refunds.preview('seller-42', refundParams)
+if (preview.canRequest) {
+  const refund = await connect.refunds.create('seller-42', refundParams, 'refund-77')
+  refund.isSucceeded // isFailed, isPending - wtedy powtórz z tym samym kluczem
+}
+
+const payout = await connect.payouts.create('seller-42', 'payout-seller-42-2026-12-01') // całe dostępne saldo
+payout.isFailed
+
+const { balance } = await connect.merchants.get('seller-42')
+for await (const transaction of connect.merchants.iterateTransactions('seller-42')) {
+  transaction.value // np. '100.00'; refundedAmountMinor - grosze
+}
+const { embedUrl } = await connect.merchants.accountFrame('seller-42') // panel sprzedawcy do osadzenia w iframe
+```
+
+Nieudany zwrot i nieudana wypłata to wynik, nie wyjątek - sprawdź `isFailed`. Zwroty płatności produkcyjnych API
+odrzuca obecnie kodem `CONNECT_LIVE_REFUND_NOT_READY`.
+
+### Webhooki partnera
+
+`WebhookVerifier` działa tak samo jak dla sprzedawcy. Zdarzenia partnera (`WebhookEventType.PARTNER`) mają obiekty
+`merchant`, `reverification`, `authorization`, `connectSellerAgreement`, `invitation` i `partnerPayout`, a sprzedawcę
+wskazuje `merchantRef`. Endpoint partnera i adres podany w płatności (`webhook`) mają różne sekrety `whsec_...` -
+weryfikuj każdy adres jego sekretem.
+
 ## Obsługa błędów
 
 Wszystkie wyjątki SDK dziedziczą po `DPayError`.
@@ -428,8 +540,12 @@ dyskryminator do użycia w `switch`, gdy `instanceof` zawodzi.
 | `timeout` | `number` | Timeout HTTP w milisekundach (domyślnie 30000) |
 | `httpClient` | `HttpClient` | Własny transport (proxy, retry, testy) |
 | `baseUrls` | `Record<string, string>` | Nadpisanie hostów API, klucze: `apiPayments`, `panel`, `gateway` |
-| `onRequest` | `(context) => void` | Wywoływane przed każdym żądaniem - `checksum` i dane karty są już ukryte |
+| `onRequest` | `(context) => void` | Wywoływane przed każdym żądaniem - `checksum`, dane karty i klucz API partnera są już ukryte |
 | `onResponse` | `(context) => void` | Wywoływane po każdej odpowiedzi, która dotarła do SDK |
+
+`ConnectClient` przyjmuje `apiKey` (wymagane, `dp_live_...` lub `dp_test_...`) zamiast `service` i `secretHash`;
+pozostałe opcje są takie same. Treści żądań i odpowiedzi Connect w `onRequest` i `onResponse` zawierają dane osobowe
+sprzedawców i tajne adresy - nie zapisuj ich w logach w całości.
 
 ## Anulowanie i timeouty
 

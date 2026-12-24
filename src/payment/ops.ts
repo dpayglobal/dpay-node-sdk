@@ -40,10 +40,17 @@ export function registerOperation(
   }
 }
 
-function parseRegisterResponse(response: ApiResponse, currency: string): RegisteredPayment {
+/** A registration answered with 2xx: the payment, or `PaymentRejectedError` for a decline in the body. */
+export function parseRegisterResponse(
+  response: ApiResponse,
+  currency: string,
+  isIdempotentReplay = false,
+): RegisteredPayment {
   const data = decodeRecordOrFail(response)
-  if (data.error === true || data.status === false) throw PaymentRejectedError.fromApi(data)
-  return parseRegisteredPayment(data, currency)
+  if (data.error === true || data.status === false) {
+    throw PaymentRejectedError.fromApi(data, isIdempotentReplay)
+  }
+  return parseRegisteredPayment(data, currency, isIdempotentReplay)
 }
 
 export function detailsOperation(

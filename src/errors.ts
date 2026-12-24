@@ -96,7 +96,7 @@ export class ApiError extends DPayError {
   }
 }
 
-/** HTTP 401 - usually a wrong checksum. */
+/** HTTP 401 - usually a wrong checksum (`ConnectClient`: a wrong API key). */
 export class AuthenticationError extends ApiError {
   override readonly type = 'authentication_error'
 }
@@ -155,6 +155,11 @@ export class PaymentRejectedError extends ApiError {
   override readonly type = 'payment_rejected_error'
   /** Provider's description of the decline (`additionalInfo.error_description`), when it sent one. */
   readonly errorDescription: string | null
+  /**
+   * True when the API repeated the decline of an earlier request with the same idempotency key (`ConnectClient`
+   * only) - a new attempt needs a new key.
+   */
+  readonly isIdempotentReplay: boolean
 
   constructor(
     message: string,
@@ -164,12 +169,14 @@ export class PaymentRejectedError extends ApiError {
     rawBody = '',
     transactionId: string | null = null,
     errorDescription: string | null = null,
+    isIdempotentReplay = false,
   ) {
     super(message, httpStatus, errorCode, fieldErrors, rawBody, null, transactionId)
     this.errorDescription = errorDescription
+    this.isIdempotentReplay = isIdempotentReplay
   }
 
-  static fromApi(data: Record<string, unknown>): PaymentRejectedError {
+  static fromApi(data: Record<string, unknown>, isIdempotentReplay = false): PaymentRejectedError {
     const message = typeof data.msg === 'string' ? data.msg : 'Payment rejected'
     const additional = isRecord(data.additionalInfo) ? data.additionalInfo : {}
     const errorCode = typeof additional.error === 'string' ? additional.error : null
@@ -184,6 +191,7 @@ export class PaymentRejectedError extends ApiError {
       phpJsonEncode(data),
       transactionId,
       errorDescription,
+      isIdempotentReplay,
     )
   }
 }

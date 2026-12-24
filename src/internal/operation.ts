@@ -1,9 +1,9 @@
 import { ApiServerError } from '../errors.js'
-import type { ApiResponse } from '../http/types.js'
+import type { ApiRequest, ApiResponse } from '../http/types.js'
 import type { BaseUrlKey } from './base-urls.js'
 
 export interface Operation<T> {
-  readonly method: 'GET' | 'POST'
+  readonly method: ApiRequest['method']
   readonly host: BaseUrlKey
   readonly path: string
   readonly parse: (response: ApiResponse) => T
@@ -18,10 +18,13 @@ export interface Operation<T> {
 
 export function decodeJsonOrFail(response: ApiResponse): unknown {
   const data = response.decodeJson()
-  if (data === null) {
-    throw new ApiServerError('Invalid JSON in API response', response.status, null, {}, response.body)
-  }
+  if (data === null) throw unexpectedResponse('Invalid JSON in API response', response)
   return data
+}
+
+/** The API answered with a body the SDK cannot use. */
+export function unexpectedResponse(message: string, response: ApiResponse): ApiServerError {
+  return new ApiServerError(message, response.status, null, {}, response.body)
 }
 
 export function decodeRecordOrFail(response: ApiResponse): Record<string, unknown> {

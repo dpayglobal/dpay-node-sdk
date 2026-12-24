@@ -34,6 +34,9 @@ describe('WebhookTarget', () => {
     expect(() => WebhookTarget.create('https://shop.example/w', ['webhook.test'])).toThrow(
       'Event "webhook.test" is not allowed in the webhook object of a request',
     )
+    for (const type of WebhookEventType.PARTNER) {
+      expect(() => WebhookTarget.create('https://shop.example/w', [type])).toThrow('is not allowed')
+    }
     expect(() => WebhookTarget.create('https://shop.example/w', [...WebhookEventType.MERCHANT])).not.toThrow()
   })
 
